@@ -58,6 +58,14 @@ app.whenReady().then(async()=>{
  if(await query('return document.visibilityState')!=='visible'){win.hide();await wait(110);win.showInactive();await wait(360)}
  const addSettings=()=>query('const node=document.createElement("div");node.className="agy-dialog settings-modal-container";node.setAttribute("role","dialog");node.id="hostSettings";node.style.cssText="position:fixed;z-index:5000;inset:70px 120px;background:#282828";node.innerHTML=\'<button id="settings-apply" onclick="this.dataset.clicked=1">应用设置</button><div id="ag-cm-host-accounts-page"><section id="ag-ac-root"><header>账号与额度</header></section></div>\';document.body.appendChild(node)')
  const dismiss=()=>query('document.getElementById("hostSettings")?.remove()')
+ await until(()=>win.contentView.children.length===2,'Gemini was not preloaded before the first click')
+ const warm=win.contentView.children[1]
+ await until(()=>warm.webContents.getURL()==='https://gemini.google.com/app'&&!warm.webContents.isLoading(),'Gemini did not warm up')
+ assert.equal(warm.getVisible(),false)
+ assert.equal(warm.webContents.isFocused(),false)
+ assert.equal(await query('return document.querySelector("#draft").value'),'draft')
+ assert.equal((await shape()).includes('上周的行程'),false)
+ log('PASS background preload before any click keeps work visible, no guest focus')
  await point(52,62)
  if (process.argv.includes('--screenshots')) {
    const menu=await wc.capturePage({x:0,y:26,width:256,height:194})
@@ -66,6 +74,7 @@ app.whenReady().then(async()=>{
  await point(94,114)
  await until(async()=>(await shape()).includes('上周的行程'),'sidebar not populated')
  const view=win.contentView.children[1],g=view.webContents
+ assert.equal(view,warm)
  const read=src=>g.executeJavaScript(src)
  assert(!view.getVisible())
  assert((await shape()).includes('草稿')&&(await shape()).includes('工作会话旧标题'),'list selection changed native title')

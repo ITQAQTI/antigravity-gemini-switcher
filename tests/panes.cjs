@@ -20,7 +20,7 @@ app.whenReady().then(async()=>{
  const usage=()=>'<main><h1>用量限额<span>PRO</span></h1><ul aria-label="用量周期"><li>当前用量<span>已使用 '+(++pass===1?'12':'13')+'%</span><span>重置时间：8:58</span></li><li>每周限额<span>重置时间：12月19日7:58</span><span>已使用 1%</span></li></ul></main>'
  s.protocol.handle('https',request=>new Response(new URL(request.url).pathname.endsWith('/usage')?usage():fs.readFileSync(path.join(__dirname,'rename','fixture.html')),{headers:{'Content-Type':'text/html;charset=utf-8'}}))
  }
- require(path.join(assets,'inline.js')).mount(win,wc)
+ require(path.join(assets,'inline.js')).mount(win,wc,{preload:false})
  const html='<!doctype html><html><head><meta charset="utf-8"><title>Antigravity</title><style>body{margin:0;color:white;background:#111114}aside{width:256px;height:100vh;display:flex;flex-direction:column;box-sizing:border-box;padding-top:46px}.tools{display:flex;flex-direction:column;padding:0 8px;gap:4px}button,a{text-decoration:none;font:14px "Microsoft YaHei UI",sans-serif;color:white;display:flex;align-items:center;justify-content:start;background:none;border:none;height:32px;padding-left:8px}#conversations{margin-top:13px;flex:1;overflow:auto}#ag-sa-trigger{min-height:48px}main{position:absolute;left:257px;right:8px;top:46px;bottom:8px;background:#080809;}</style></head><body><aside data-testid="sidebar"><div class="tools"><a href="/" data-testid="new-conversation-button">新建会话</a><button data-testid="automations-button">自动化</button><a data-testid="plugins-button">插件</a><div style="height:32px"></div></div><div id="conversations"><div data-testid="conversation-row-sidebar"><a href="/c/test">测试记录</a></div></div><button id="ag-sa-trigger">设置</button></aside><main><input id="draft" value="draft"></main><script>window.nav=0;document.addEventListener("click",e=>{if(e.target.closest("a")){e.preventDefault();window.nav++}})</script></body></html>'
  win.setSkipTaskbar(true);win.setIgnoreMouseEvents(true);win.setOpacity(0.01);win.showInactive(); await wc.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html))
  await wait(650)
@@ -54,6 +54,9 @@ app.whenReady().then(async()=>{
  if(await query('return document.visibilityState')!=='visible'){win.hide();await wait(110);win.showInactive();await wait(360)}
  const addSettings=()=>query('const node=document.createElement("div");node.className="agy-dialog settings-modal-container";node.setAttribute("role","dialog");node.id="hostSettings";node.style.cssText="position:fixed;z-index:5000;inset:70px 120px;background:#282828";node.innerHTML=\'<button id="settings-apply" onclick="this.dataset.clicked=1">应用设置</button><div id="ag-cm-host-accounts-page"><section id="ag-ac-root"><header>账号与额度</header></section></div>\';document.body.appendChild(node)')
  const dismiss=()=>query('document.getElementById("hostSettings")?.remove()')
+ await wait(840)
+ assert.equal(win.contentView.children.length,1,'preload opt-out must leave the session idle')
+ log('PASS optional on-demand loading')
  await point(52,62);await point(94,114)
  await until(async()=>(await shape()).includes('上周的行程'),'sidebar not populated')
  const view=win.contentView.children[1],g=view.webContents

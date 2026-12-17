@@ -14,12 +14,21 @@ function belongs(event,wc){
 function fallback(){
   return 'data:text/html;charset=UTF-8,'+encodeURIComponent('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>body{display:grid;place-content:center;text-align:center;margin:0;height:100vh;color:#ebedf0;background:#121315;font:14px system-ui}h2{margin:0 0 12px;font-weight:500}p{color:#b3b6ba;margin:0}</style><h2>暂时无法加载 Gemini</h2><p>请检查网络后按 F5 重试。</p></html>');
 }
-exports.mount=function mount(win,hub){
+exports.mount=function mount(win,hub,options={}){
   if(!win||!hub||!win.contentView||win.isDestroyed())return;
   const root=win.contentView;
   let disposed=false,guest=null,frame=null,connected=false,shown=false,failed=false;
   let mode='work',active='work',history={state:'loading',rows:[],current:'',more:false},request=null;
-  let popup=null;
+  let popup=null,warmTimer=null;
+  function warm(){
+    if(options.preload===false||guest||warmTimer||!alive())return;
+    warmTimer=setTimeout(()=>{
+      warmTimer=null;
+      if(alive()&&!guest&&mode==='work'&&active==='work'&&win.isVisible()&&!win.isMinimized()){
+        prepare();
+      }
+    },900);
+  }
   const actions=new Set(['rename','pin','unpin','delete']);
   const names={rename:'重命名',pin:'固定',unpin:'取消固定',delete:'删除'};
   const currentRow=()=>active==='gemini'&&atGemini()&&history.rows.find(row=>row.key===history.current);
@@ -176,6 +185,7 @@ exports.mount=function mount(win,hub){
     wc.loadURL(url).catch(err=>{if(err.code!=='ERR_ABORTED'&&err.errno!==-3)fail()});
   }
   function prepare(){
+    clearTimeout(warmTimer);warmTimer=null;
     if(guest)return;
     guest=new WebContentsView({webPreferences:{
       partition:'persist:ag-gemini-switch',sandbox:true,contextIsolation:true,nodeIntegration:false,
@@ -249,6 +259,7 @@ exports.mount=function mount(win,hub){
   }
   function onCommand(event,cmd,data){
     if(!alive()||!belongs(event,hub))return;
+    if(cmd==='sidebar-ready'){warm();return}
     if(surfaces.command(cmd,data))return;
     if(cmd==='box'&&data&&['left','top','right','bottom'].every(k=>Number.isFinite(data[k])&&data[k]>=0&&data[k]<20000)){
       frame=data;layout();
@@ -294,7 +305,7 @@ exports.mount=function mount(win,hub){
   }
   function close(){
     if(disposed)return;
-    disposed=true;
+    disposed=true;clearTimeout(warmTimer);
     surfaces.destroy();
     if(popup){clearTimeout(popup.timer);clearTimeout(popup.closeTimer)}
     ipcMain.off('ag-rail:command',onCommand);

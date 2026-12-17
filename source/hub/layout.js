@@ -44,6 +44,7 @@
       insertion.before(slot);
       resize.observe(slot);resize.observe(s);resize.observe(b);
       readSurface(s);
+      send('sidebar-ready');
       return true;
     }
     function layout(){
