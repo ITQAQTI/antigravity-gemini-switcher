@@ -1,5 +1,0 @@
-    // AG sidebar mode selector.
-    if (!isSshWindow && !options?.partition && !options?.navigationPolicy) {
-        try { require("./ag-inline/inline.js").mount(win, hubContents); }
-        catch (err) { console.warn("[AG inline Gemini] unavailable", err?.message); }
-    }

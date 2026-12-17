@@ -74,6 +74,16 @@ app.whenReady().then(async()=>{
  await read('document.body.className="dark-theme extra"')
  await until(()=>themeOK(g,'light'),'Gemini rerender lost host theme')
  assert(await read('document.body.classList.contains("extra")'))
+ const {nativeTheme}=require('electron')
+ const savedTheme=nativeTheme.themeSource
+ await query('document.body.className="";document.body.style.backgroundColor="transparent"')
+ for(const mode of ['dark','light']){
+   nativeTheme.themeSource=mode
+   await until(()=>themeOK(g,mode),'transparent host did not follow the OS '+mode+' theme')
+ }
+ await query('document.body.className="theme-light";document.body.style.backgroundColor=""')
+ nativeTheme.themeSource=savedTheme
+ log('PASS transparent host follows the system theme in both directions')
  assert.equal(await read('draftEditor.textContent'),'草稿未发送')
  log('PASS theme follows host and survives guest rerender without reloading the draft')
  await addSettings()

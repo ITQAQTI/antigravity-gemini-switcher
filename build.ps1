@@ -12,7 +12,7 @@ $output = Join-Path $dist $name
 $flags = @(
     '/nologo', '/platform:x64', '/codepage:65001', '/optimize+', '/target:winexe',
     '/win32manifest:Manager.manifest', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
-    '/r:System.Web.Extensions.dll', "/out:$output"
+    '/r:System.Web.Extensions.dll', '/r:Microsoft.CSharp.dll', "/out:$output"
 )
 if ($TestBuild) { $flags += '/define:QA' }
 Push-Location -LiteralPath (Join-Path $PSScriptRoot 'source')
@@ -35,10 +35,10 @@ try {
     $preload = Join-Path $dist 'hub.js'
     [IO.File]::WriteAllText($preload, ($parts -join [char]10), [Text.UTF8Encoding]::new($false))
     $flags += '/resource:..\dist\hub.js,hub.js'
-    foreach ($resource in 'hook.txt','inline.js','gemini.js','palette.js','pet.js','usage.js','surfaces.js','restart.js','update-hook.txt') {
+    foreach ($resource in 'companion.js','relaunch.js','inline.js','gemini.js','palette.js','pet.js','usage.js','surfaces.js') {
         $flags += "/resource:$resource,$resource"
     }
-    & $compiler @flags 'Archive.cs' 'Manager.cs' 'Recovery.cs' 'Addons.cs' 'Target.cs' 'Discovery.cs' 'Agent.cs' 'Pending.cs'
+    & $compiler @flags 'Archive.cs' 'Manager.cs' 'Install.cs' 'Launch.cs' 'Window.cs' 'Target.cs' 'Discovery.cs' 'Agent.cs'
     if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
     Get-FileHash -Algorithm SHA256 -LiteralPath $output | Format-List Path,Hash
 } finally {

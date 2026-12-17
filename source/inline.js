@@ -19,7 +19,7 @@ exports.mount=function mount(win,hub,options={}){
   const root=win.contentView;
   let disposed=false,guest=null,frame=null,connected=false,shown=false,failed=false;
   let mode='work',active='work',history={state:'loading',rows:[],current:'',more:false},request=null;
-  let popup=null,warmTimer=null,appearance='dark';
+  let popup=null,warmTimer=null,appearance='dark',readyToWarm=false;
   const background=()=>appearance==='dark'?'#131314':'#fff';
   function tint(view){
     if(!view||view.webContents.isDestroyed())return;
@@ -37,7 +37,7 @@ exports.mount=function mount(win,hub,options={}){
     wc.on('dom-ready',()=>tint(view));
   }
   function warm(){
-    if(options.preload===false||guest||warmTimer||!alive())return;
+    if(!readyToWarm||options.preload===false||guest||warmTimer||!alive())return;
     warmTimer=setTimeout(()=>{
       warmTimer=null;
       if(alive()&&!guest&&mode==='work'&&active==='work'&&win.isVisible()&&!win.isMinimized()){
@@ -56,7 +56,7 @@ exports.mount=function mount(win,hub,options={}){
     const fresh=atGemini()&&/^\/(?:u\/\d+\/)?app\/?$/.test(path)&&history.state!=='login';
     return {key:'',title:fresh?'新建 Gemini 会话':history.state==='login'?'登录 Gemini':'Gemini'};
   }
-  const alive=()=>!disposed&&!win.isDestroyed()&&!hub.isDestroyed();
+  const alive=()=>!disposed&&!win.isDestroyed()&&!hub.isDestroyed()&&(!options.trusted||options.trusted());
   const remote=()=>guest&&!guest.webContents.isDestroyed()?guest.webContents:null;
   const atGemini=()=>urlOf(remote()?.getURL())?.origin===ORIGIN;
   const surfaces=require('./surfaces.js').connect({
@@ -84,7 +84,7 @@ exports.mount=function mount(win,hub,options={}){
     if(!alive())return;
     if(!guest){surfaces.paintPet();return}
     const temporary=popup?.phase==='dialog'&&active!=='gemini';
-    const visible=(active==='gemini'||temporary)&&!!frame&&!surfaces.occluded();
+    const visible=connected&&(active==='gemini'||temporary)&&!!frame&&!surfaces.occluded();
     if(shown&&!visible){
       const focused=remote()?.isFocused();
       guest.setVisible(false);shown=false;
@@ -278,7 +278,7 @@ exports.mount=function mount(win,hub,options={}){
     if(cmd==='appearance'&&(data==='dark'||data==='light')){
       appearance=data;tint(guest);surfaces.repaint();syncView();return;
     }
-    if(cmd==='sidebar-ready'){warm();return}
+    if(cmd==='sidebar-ready'){readyToWarm=true;warm();return}
     if(surfaces.command(cmd,data))return;
     if(cmd==='box'&&data&&['left','top','right','bottom'].every(k=>Number.isFinite(data[k])&&data[k]>=0&&data[k]<20000)){
       frame=data;layout();
@@ -318,9 +318,16 @@ exports.mount=function mount(win,hub,options={}){
   function bind(){
     if(!alive())return;
     connected=true;
-    hub.send('ag-rail:attach');
+    if(guest)syncView();
+    hub.send('ag-rail:attach-v3');
     send();
     surfaces.ready();
+  }
+  function leaving(_event,_url,inPage,main){
+    if(!main||inPage||!options.trusted)return;
+    connected=false;readyToWarm=false;clearTimeout(warmTimer);warmTimer=null;
+    if(guest){guest.setVisible(false);shown=false}
+    surfaces.reset();
   }
   function close(){
     if(disposed)return;
@@ -330,8 +337,10 @@ exports.mount=function mount(win,hub,options={}){
     ipcMain.off('ag-rail:command',onCommand);
     ipcMain.off('ag-rail:history',onHistory);
     ipcMain.off('ag-rail:actions',onActions);
+    win.off('show',warm);win.off('restore',warm);
     win.off('resize',layout);root.off('bounds-changed',layout);
     if(!hub.isDestroyed()){
+      hub.off('did-start-navigation',leaving);
       hub.off('did-finish-load',bind);hub.off('dom-ready',bind);hub.off('zoom-changed',layout);hub.off('did-navigate',surfaces.reset);
     }
     if(guest){
@@ -342,7 +351,11 @@ exports.mount=function mount(win,hub,options={}){
   ipcMain.on('ag-rail:command',onCommand);
   ipcMain.on('ag-rail:history',onHistory);
   ipcMain.on('ag-rail:actions',onActions);
+  hub.on('did-start-navigation',leaving);
   hub.on('did-navigate',surfaces.reset);
   hub.on('dom-ready',bind);hub.on('did-finish-load',bind);hub.on('zoom-changed',layout);
+  win.on('show',warm);win.on('restore',warm);
   win.on('resize',layout);root.on('bounds-changed',layout);win.once('closed',close);
+  hub.once('destroyed',close);
+  return bind;
 };

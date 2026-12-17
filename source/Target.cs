@@ -1,21 +1,18 @@
 using System;
 using System.IO;
-using System.Text;
 using System.Windows.Forms;
 
-// No registry edits or global installation path. Interactive changes always
-// start with the executable selected by the user. During an update only the
-// same installation, running the helper embedded in its archive, can opt in.
+// Automatic discovery and the interactive picker share the same read-only checks.
 internal static partial class Manager {
 #if QA
     static readonly string Root = Path.GetFullPath(Environment.GetEnvironmentVariable("AG_RECOVERY_QA_ROOT"));
     static readonly string Local = Path.Combine(Root, "local");
     static readonly string AppDir = Path.Combine(Root, "install");
-    static readonly string ExpectedParent = Path.Combine(Root, "shell", "electron.exe");
+    static readonly string Programs = Path.Combine(Root,"programs");
 #else
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static string AppDir;
-    static string ExpectedParent { get { return AppExe; } }
+    static readonly string Programs = Environment.GetFolderPath(Environment.SpecialFolder.Programs);
 
     static bool SelectTarget() {
         using (var picker = new OpenFileDialog()) {
@@ -62,18 +59,13 @@ internal static partial class Manager {
         return state;
     }
 
-    static string Binding(Archive installed) {
-        string path = Path.GetFullPath(AppExe).ToUpperInvariant();
-        string key = Archive.Hash(Encoding.UTF8.GetBytes(installed.Fingerprint + "\n" + path));
-        return Path.Combine(BaseDir, "locations", key + ".sha256");
-    }
-
-    static void RememberTarget(Archive installed) {
-        SaveNew(Binding(installed), Encoding.ASCII.GetBytes(ToolHash));
-    }
-
-    static bool IsBound(Archive installed) {
-        string file = Binding(installed);
-        return File.Exists(file) && File.ReadAllText(file, Encoding.ASCII).Trim() == ToolHash;
+    static Version VersionOf(string file) {
+        var v=System.Diagnostics.FileVersionInfo.GetVersionInfo(file);
+#if QA
+        if(v.ProductName=="Electron" && SamePath(file,AppExe))return new Version(2,41,2);
+#endif
+        if(!String.Equals(v.ProductName,"Antigravity",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("无法确认桌面客户端产品。");
+        return new Version(v.FileMajorPart,v.FileMinorPart,v.FileBuildPart);
     }
 }

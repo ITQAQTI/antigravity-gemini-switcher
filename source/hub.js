@@ -5,7 +5,12 @@
   const {ipcRenderer:ipc}=require('electron');
   if(window.top!==window)return;
   let mounted=false;
-  ipc.on('ag-rail:attach',()=>{
+  if(['127.0.0.1','localhost','[::1]'].includes(location.hostname)&&location.port){
+    const hello=()=>ipc.send('ag-rail:hello-v3');
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hello,{once:true});
+    else queueMicrotask(hello);
+  }
+  ipc.on('ag-rail:attach-v3',()=>{
     if(mounted)return;
     mounted=true;
     setup();
