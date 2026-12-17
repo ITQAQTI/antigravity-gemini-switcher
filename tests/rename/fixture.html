@@ -1,0 +1,69 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{margin:0;background:#181818;color:#fff}bard-sidenav-container{display:flex}bard-sidenav{width:288px}bard-sidenav-content{flex:1}
+.cdk-overlay-container{position:fixed;inset:0;pointer-events:none}
+.cdk-overlay-container>*{pointer-events:auto}
+.cdk-overlay-backdrop{position:fixed;inset:0}
+.mat-mdc-menu-panel,[role=dialog]{position:fixed;top:110px;left:12px;padding:9px;background:#292929;border-radius:11px}
+[role=dialog]{top:35%;left:28%;width:380px;padding:24px} input{width:80%;margin:8px 0}
+</style>
+<mat-action-list role="menu" style="display:block;height:72px;width:0;visibility:hidden"></mat-action-list><div role="dialog" style="display:none"></div><bard-sidenav-container>
+ <bard-sidenav><a href="/app">发起新对话</a><div id="sidenav-section-content-chats"></div></bard-sidenav>
+ <bard-sidenav-content><div role="textbox" contenteditable="true"></div></bard-sidenav-content>
+</bard-sidenav-container>
+<div class="cdk-overlay-container"></div>
+<script>
+const chats=[{id:'one',title:'上周的行程'},{id:'two',title:'读书记录'},{id:'three',title:'周末计划'}]
+window.chats=chats
+let which=0
+const container=document.querySelector('.cdk-overlay-container')
+const list=document.querySelector('#sidenav-section-content-chats')
+function clear(){
+ container.replaceChildren()
+ document.querySelectorAll('[aria-controls]').forEach(el=>{el.removeAttribute('aria-controls');el.setAttribute('aria-expanded','false')})
+}
+function overlay(){const bg=document.createElement('div');bg.className='cdk-overlay-backdrop';bg.onclick=clear;container.appendChild(bg)}
+function popup(b,chat){
+ if(b.getAttribute('aria-expanded')==='true'){clear();return}
+ clear()
+ overlay()
+ const p=document.createElement('div');p.className='mat-mdc-menu-panel';p.setAttribute('role','menu');p.id='mat-menu-panel-'+(++which)
+ b.setAttribute('aria-expanded','false');setTimeout(()=>{if(p.isConnected){b.setAttribute('aria-controls',p.id);b.setAttribute('aria-expanded','true')}},42)
+ for(const k of ['分享',chat.pinned?'取消固定':'固定','重命名','移至其他位置','删除']){
+   if(k==='删除'&&window.restricted)continue
+   const action=document.createElement('button')
+   action.className='mat-mdc-menu-item';action.setAttribute('role','menuitem')
+   action.innerHTML='<mat-icon aria-hidden="true">symbol</mat-icon><span class="mat-mdc-menu-item-text">'+k+'</span>'
+   action.onclick=()=>{clear();if(k==='重命名'||k==='删除')showDialog(chat,k);else if(k==='固定'||k==='取消固定'){chat.pinned=!chat.pinned;render()}else window.unexpected=true}
+   p.appendChild(action)
+ }
+ container.appendChild(p)
+}
+function showDialog(chat,k){
+ const del=k==='删除'
+ overlay()
+ const dialog=document.createElement('div')
+ dialog.setAttribute('role','dialog');dialog.className='mat-mdc-dialog-container';dialog.dataset.chat=chat.id
+ dialog.innerHTML='<div>'+k+'</div><input><div><button id="cancel">取消</button><button id="save">'+k+'</button></div>'
+ const field=dialog.querySelector('input')
+ field.value=chat.title;field.readOnly=del
+ dialog.querySelector('#cancel').onclick=clear
+ dialog.querySelector('#save').onclick=()=>{if(del)chats.splice(chats.indexOf(chat),1);else chat.title=field.value.trim();clear();render()}
+ container.appendChild(dialog)
+ field.focus()
+}
+function render(){
+ list.replaceChildren()
+ for(const chat of chats){
+  const row=document.createElement('div')
+  row.className='has-hovered-trailing-content'
+  row.innerHTML='<a><span class="conversation-title"></span></a><div class="hovered-trailing-content"><button class="mat-mdc-menu-trigger" aria-haspopup="menu">…</button></div>'
+  row.querySelector('a').href='/app/'+chat.id;row.querySelector('span').textContent=chat.title
+  const b=row.querySelector('button');b.onclick=()=>popup(b,chat)
+  list.appendChild(row)
+ }
+}
+render()
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clear()})
+document.addEventListener('click',e=>{let a=e.target.closest('a');if(a){e.preventDefault();history.pushState({},'',a.href)}})
+</script>
