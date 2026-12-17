@@ -1,16 +1,17 @@
 # Windows PowerShell 5.1 or PowerShell 7. Run as the desktop user.
-# See AGENTS.md for the JSON contract and the one-shot wait on normal exit.
+# See AGENTS.md for the JSON contract and the separate Start menu shortcut.
 [CmdletBinding()]
 param(
     [string]$AppPath,
     [switch]$Status,
-    [switch]$CancelPending,
-    [switch]$NoDefer
+    [switch]$Uninstall,
+    [switch]$Preload,
+    [switch]$NoPreload
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$version = '2.7.0'
-$expected = '951288e2415b20f6dcfcbef718f3836d8a52e6c3fadac68c47b66be27c330a70'
+$version = '3.0.0'
+$expected = '42d66f876bfab227bcaca273af03daf044756a8d9ea057c3333caf24c4018c14'
 $name = 'AntigravityGeminiSwitcher.exe'
 $url = "https://github.com/ITQAQTI/antigravity-gemini-switcher/releases/download/v$version/$name"
 $utf8 = [System.Text.UTF8Encoding]::new($false)
@@ -26,12 +27,13 @@ function Write-InstallError([string]$State, [int]$Code, [string]$Message) {
     } | ConvertTo-Json -Compress
 }
 
-if (($Status -and $CancelPending) -or ($NoDefer -and ($Status -or $CancelPending))) {
-    Write-InstallError 'invalid_arguments' 64 'Use only one of -Status, -CancelPending, or -NoDefer.'
+if ((@($Status, $Uninstall, $Preload, $NoPreload) | Where-Object { $_ }).Count -gt 1) {
+    Write-InstallError 'invalid_arguments' 64 'Use just one of -Status, -Uninstall, -Preload or -NoPreload.'
     exit 64
 }
-$arguments = if ($Status) { '--status' } elseif ($CancelPending) { '--cancel-pending' }
-             elseif ($NoDefer) { '--install' } else { '--install --defer' }
+$arguments = if ($Status) { '--status' } elseif ($Uninstall) { '--uninstall' }
+             elseif ($Preload) { '--install --preload' } elseif ($NoPreload) { '--install --no-preload' }
+             else { '--install' }
 if ($PSBoundParameters.ContainsKey('AppPath')) {
     if ($AppPath -notmatch '^[a-zA-Z]:[\\/](?:[^:"<>|?*\x00-\x1f]*[\\/])?Antigravity\.exe\z') {
         Write-InstallError 'invalid_arguments' 64 'Supply the full local path to Antigravity.exe.'
@@ -48,22 +50,16 @@ try {
     if ([Environment]::OSVersion.Platform -ne 'Win32NT' -or ![Environment]::Is64BitOperatingSystem) {
         throw 'Requires Windows x64 and the Antigravity desktop client.'
     }
-    # Prefer the exact release bundled in the ZIP or installed for this user.
+    # Never look up the old application-patching recovery executable.
     $exe = Join-Path $PSScriptRoot $name
-    $local = [Environment]::GetFolderPath('LocalApplicationData')
-    $cached = Join-Path $local "AntigravityInlineGemini\runtime\$expected\GeminiRecovery.exe"
     if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
-        if (Test-Path -LiteralPath $cached -PathType Leaf) {
-            $exe = $cached
-        } else {
-            $folder = Join-Path ([IO.Path]::GetTempPath()) ('ag-gemini-' + [Guid]::NewGuid().ToString('N'))
-            $download = (New-Item -Path $folder -ItemType Directory).FullName
-            $exe = Join-Path $download $name
-            if ($PSVersionTable.PSVersion.Major -lt 6) {
-                [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            }
-            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $exe -TimeoutSec 90
+        $folder = Join-Path ([IO.Path]::GetTempPath()) ('ag-gemini-' + [Guid]::NewGuid().ToString('N'))
+        $download = (New-Item -Path $folder -ItemType Directory).FullName
+        $exe = Join-Path $download $name
+        if ($PSVersionTable.PSVersion.Major -lt 6) {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         }
+        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $exe -TimeoutSec 90
     }
     # Deny writes and replacement between the digest check and execution.
     $guard = [IO.File]::Open($exe, 'Open', 'Read', 'Read')
