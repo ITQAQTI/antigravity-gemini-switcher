@@ -97,9 +97,9 @@ internal static partial class Manager {
             var incoming=VersionOf(pending);
             if(incoming<=new Version(old.Version)||VersionOf(AppExe)!=new Version(old.Version))return 2;
             bool owns=false;
-            using(var gate=new Mutex(false,@"Local\Antigravity-Gemini-Update-"+Archive.Hash(Encoding.UTF8.GetBytes(Live.ToUpperInvariant())).Substring(0,18))){
+            using(var gate=new Mutex(false,GateName)){
                 try{
-                    try{owns=gate.WaitOne(0);}catch(AbandonedMutexException){owns=true;}
+                    owns=EnterGate(gate);
                     if(!owns)return 3;
                     var started=DateTime.UtcNow.AddSeconds(-1);
                     if(!Consent())return 4;

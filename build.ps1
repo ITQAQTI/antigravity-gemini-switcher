@@ -38,7 +38,7 @@ try {
     foreach ($resource in 'hook.txt','inline.js','gemini.js','pet.js','usage.js','surfaces.js','restart.js','update-hook.txt') {
         $flags += "/resource:$resource,$resource"
     }
-    & $compiler @flags 'Archive.cs' 'Manager.cs' 'Recovery.cs' 'Addons.cs' 'Target.cs'
+    & $compiler @flags 'Archive.cs' 'Manager.cs' 'Recovery.cs' 'Addons.cs' 'Target.cs' 'Discovery.cs' 'Agent.cs' 'Pending.cs'
     if ($LASTEXITCODE -ne 0) { throw 'Compilation failed.' }
     Get-FileHash -Algorithm SHA256 -LiteralPath $output | Format-List Path,Hash
 } finally {

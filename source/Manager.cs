@@ -10,8 +10,8 @@ using System.Collections.Generic;
 using System.Threading;
 
 [assembly: AssemblyTitle("Antigravity 内嵌 Gemini 管理")]
-[assembly: AssemblyVersion("2.6.2.0")]
-[assembly: AssemblyFileVersion("2.6.2.0")]
+[assembly: AssemblyVersion("2.7.0.0")]
+[assembly: AssemblyFileVersion("2.7.0.0")]
 
 internal static partial class Manager {
     static readonly string BaseDir, Self, ToolHash, Helper, LogFile;
@@ -125,9 +125,10 @@ internal static partial class Manager {
     }
     static int Run(string[] args){
         if(args.Length==2&&args[0]=="--after-update")return AfterUpdate(int.Parse(args[1]));
+        if(args[0]=="--finish-install")return FinishInstall(args);
+        if(args[0]=="--install"||args[0]=="--status"||args[0]=="--cancel-pending")return AgentCommand(args);
 #if QA
         if(args.Length!=1)return 64;
-        if(args[0]=="--install"){Install(ReadTarget());return 0;}
         if(args[0]=="--remove"){Uninstall(ReadTarget());return 0;}
 #endif
         return 64;

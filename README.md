@@ -4,6 +4,22 @@
 
 [下载 Windows x64 版](https://github.com/ITQAQTI/antigravity-gemini-switcher/releases/latest/download/AntigravityGeminiSwitcher-win-x64.zip) · [所有版本与校验值](https://github.com/ITQAQTI/antigravity-gemini-switcher/releases) · [更新记录](CHANGELOG.md) · [MIT](LICENSE)
 
+## 让 Agent 帮你安装
+
+把下面这句话发给**能在你这台 Windows x64 电脑上执行命令的 Agent**。如果你已经约定发链接就代表安装，直接发仓库链接即可。
+
+> 请帮我安装这个项目，按仓库的 AGENTS.md 操作，装好后检查结果。https://github.com/ITQAQTI/antigravity-gemini-switcher
+
+[Agent 安装说明与命令](AGENTS.md) · [查看安装脚本](install.ps1)
+
+- 自动查找已安装的 Antigravity 桌面版，核对版本、备份和文件校验值。只有多份安装或找不到时才需要你指定位置。
+- **客户端还开着时**，工具会等待最多 6 小时。保存工作，正常退出 Antigravity，等几秒后再用原快捷方式打开。助手不会强制关闭客户端，也不会开机自启。
+- 工具会备份并修改本机的 `resources\app.asar`。Agent 不需要登录你的 Google 账号。首次使用 Gemini 时，由你在内嵌页面登录。
+
+已经下载仓库或解压发布包，也可以在根目录用 PowerShell 运行 `.\install.ps1`。只检查用 `.\install.ps1 -Status`，取消等待用 `.\install.ps1 -CancelPending`。安装脚本只运行校验通过的指定版本。设备限制脚本运行时，可按 [AGENTS.md](AGENTS.md) 直接使用校验过的 EXE。
+
+## 功能预览
+
 A community-built Windows utility for opening Gemini inside Antigravity. Switch the sidebar without losing your current view. Select a chat to switch the main pane.
 
 | 切换列表 | 打开 Gemini 记录 |
@@ -20,7 +36,7 @@ A community-built Windows utility for opening Gemini inside Antigravity. Switch 
 - 需要自行安装 Antigravity，并有权访问 Gemini 网页版。账号、地区、组织策略和登录方式可能限制使用。
 - 下载包不含 Antigravity、Google 账号、第三方插件或桌宠素材。发布的管理工具未经代码签名，也可自行编译。
 
-## 安装与使用
+## 手动安装与使用
 
 1. 从上方链接下载并解压 Windows x64 压缩包。退出 Antigravity。
 2. 打开 `AntigravityGeminiSwitcher.exe`，选择本机安装目录中的 **Antigravity.exe**。不要选择卸载程序或更新安装包。
@@ -63,7 +79,7 @@ Gemini 在独立的本地浏览器分区中运行，登录状态由客户端保�
 
 ## 离线测试
 
-安装与还原测试需要 Node.js 20 或更新版本。测试使用临时目录中的模拟客户端和合成资源。界面测试另需本机 Electron 运行程序，开发时使用 Electron 43.3.0。网页和额度响应均由本地测试数据提供。
+安装与还原测试需要 Node.js 20 或更新版本和允许运行本地脚本的 PowerShell。优先使用 PowerShell 7。测试使用临时目录中的模拟客户端和合成资源。界面测试另需本机 Electron 运行程序，开发时使用 Electron 43.3.0。网页和额度响应均由本地测试数据提供。
 
 ~~~powershell
 .\build.ps1
@@ -72,9 +88,11 @@ node .\tests\installer.cjs
 .\tests\ui.ps1 -Electron 'C:\path\to\electron.exe'
 ~~~
 
-`-TestBuild` 生成专用于测试的 `Manager-test.exe`。发布时只使用常规构建。界面测试覆盖独立切换、同名会话、过时菜单、重命名与取消、草稿、设置、额度和桌宠。
+安装测试覆盖自动安装、校验失败、中文路径、重复安装、退出等待、取消和原样还原。`-TestBuild` 生成专用于测试的 `Manager-test.exe`。发布时只使用常规构建。界面测试覆盖独立切换、同名会话、过时菜单、重命名与取消、草稿、设置、额度和桌宠。
 
 ## English quick start
+
+**Agent install** — Send [this repository](https://github.com/ITQAQTI/antigravity-gemini-switcher) to a local Windows x64 agent and ask it to follow [AGENTS.md](AGENTS.md). Run `.\install.ps1` from a checkout or the release ZIP. Use `-Status` to verify. If the client is running, save your work and exit normally within six hours. Reopen it with your usual shortcut after installation.
 
 1. Save your work and quit Antigravity. Download and extract the [Windows x64 build](https://github.com/ITQAQTI/antigravity-gemini-switcher/releases/latest/download/AntigravityGeminiSwitcher-win-x64.zip).
 2. Open `AntigravityGeminiSwitcher.exe`, select the installed `Antigravity.exe`, verify the location and click **安装切换按钮**. The manager backs up and patches `resources/app.asar`. Its interface is in Chinese.
