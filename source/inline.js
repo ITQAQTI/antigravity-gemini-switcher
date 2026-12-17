@@ -12,14 +12,30 @@ function belongs(event,wc){
   return !!wc&&!wc.isDestroyed()&&event.sender===wc&&event.senderFrame===wc.mainFrame;
 }
 function fallback(){
-  return 'data:text/html;charset=UTF-8,'+encodeURIComponent('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>body{display:grid;place-content:center;text-align:center;margin:0;height:100vh;color:#ebedf0;background:#121315;font:14px system-ui}h2{margin:0 0 12px;font-weight:500}p{color:#b3b6ba;margin:0}</style><h2>暂时无法加载 Gemini</h2><p>请检查网络后按 F5 重试。</p></html>');
+  return 'data:text/html;charset=UTF-8,'+encodeURIComponent('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>body{display:grid;place-content:center;text-align:center;margin:0;height:100vh;background:Canvas;color:CanvasText;color-scheme:light dark;font:14px system-ui}h2{margin:0 0 12px;font-weight:500}p{color:#b3b6ba;margin:0}</style><h2>暂时无法加载 Gemini</h2><p>请检查网络后按 F5 重试。</p></html>');
 }
 exports.mount=function mount(win,hub,options={}){
   if(!win||!hub||!win.contentView||win.isDestroyed())return;
   const root=win.contentView;
   let disposed=false,guest=null,frame=null,connected=false,shown=false,failed=false;
   let mode='work',active='work',history={state:'loading',rows:[],current:'',more:false},request=null;
-  let popup=null,warmTimer=null;
+  let popup=null,warmTimer=null,appearance='dark';
+  const background=()=>appearance==='dark'?'#131314':'#fff';
+  function tint(view){
+    if(!view||view.webContents.isDestroyed())return;
+    const wc=view.webContents;
+    view.setBackgroundColor(background());
+    if(urlOf(wc.getURL())?.origin===ORIGIN)wc.send('ag-rail:appearance',appearance);
+  }
+  function watchTheme(view){
+    const wc=view.webContents,s=wc.session;
+    const id='ag-switcher-palette';
+    if(!s.getPreloadScripts().some(p=>p.id===id)){
+      s.registerPreloadScript({type:'frame',id,filePath:path.join(__dirname,'palette.js')});
+    }
+    view.setBackgroundColor(background());
+    wc.on('dom-ready',()=>tint(view));
+  }
   function warm(){
     if(options.preload===false||guest||warmTimer||!alive())return;
     warmTimer=setTimeout(()=>{
@@ -44,7 +60,7 @@ exports.mount=function mount(win,hub,options={}){
   const remote=()=>guest&&!guest.webContents.isDestroyed()?guest.webContents:null;
   const atGemini=()=>urlOf(remote()?.getURL())?.origin===ORIGIN;
   const surfaces=require('./surfaces.js').connect({
-    win,hub,alive,remote,syncView,
+    win,hub,alive,remote,syncView,tint,watchTheme,
     isGemini:()=>mode==='gemini'||active==='gemini',
     canShowPet:()=>shown&&active==='gemini'&&!popup&&atGemini()&&!failed
   });
@@ -74,7 +90,7 @@ exports.mount=function mount(win,hub,options={}){
       guest.setVisible(false);shown=false;
       if(focused&&win.isFocused())hub.focus();
     }
-    guest.setBackgroundColor(temporary?'#00000000':'#131314');
+    guest.setBackgroundColor(temporary?'#00000000':background());
     if(!shown&&visible){layout();guest.setVisible(true);shown=true}
     surfaces.paintPet();
   }
@@ -193,7 +209,7 @@ exports.mount=function mount(win,hub,options={}){
       devTools:false,preload:path.join(__dirname,'gemini.js')
     }});
     guest.setVisible(false);
-    guest.setBackgroundColor('#131314');
+    watchTheme(guest);
     guest.setBorderRadius?.(11);
     layout();
     root.addChildView(guest);
@@ -259,6 +275,9 @@ exports.mount=function mount(win,hub,options={}){
   }
   function onCommand(event,cmd,data){
     if(!alive()||!belongs(event,hub))return;
+    if(cmd==='appearance'&&(data==='dark'||data==='light')){
+      appearance=data;tint(guest);surfaces.repaint();syncView();return;
+    }
     if(cmd==='sidebar-ready'){warm();return}
     if(surfaces.command(cmd,data))return;
     if(cmd==='box'&&data&&['left','top','right','bottom'].every(k=>Number.isFinite(data[k])&&data[k]>=0&&data[k]<20000)){

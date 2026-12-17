@@ -161,7 +161,7 @@ internal sealed class Archive {
         var changes=new Dictionary<string,byte[]>();
         changes["dist/utils.js"]=Utf8.GetBytes(Window());
         changes["dist/preload.js"]=preload.Concat(new byte[]{10}).Concat(Resource("hub.js")).ToArray();
-        foreach(string name in new[]{"inline.js","gemini.js","pet.js","usage.js","surfaces.js"})
+        foreach(string name in new[]{"inline.js","gemini.js","palette.js","pet.js","usage.js","surfaces.js"})
             changes["dist/ag-inline/"+name]=Resource(name);
         changes["dist/updater.js"]=Utf8.GetBytes(UpdateEntry());
         changes["dist/ag-inline/restart.js"]=Utf8.GetBytes(Utf8.GetString(Resource("restart.js")).Replace("__RECOVERY_SHA256__",toolDigest));

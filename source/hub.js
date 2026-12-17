@@ -23,6 +23,7 @@
     // @include history.js
     // @include overlays.js
     // @include pet-bridge.js
+    // @include appearance.js
     // @include layout.js
     function isNew(target){return !!target&&!!newChat&&(newChat===target||newChat.contains(target))}
     window.addEventListener('click',e=>{
@@ -46,7 +47,7 @@
     });
     layout();
     const check=setInterval(()=>{
-      if(!layer.isConnected){clearInterval(check);resize.disconnect();observe.disconnect();overlays.disconnect();petWatch.disconnect();coverWorkTitle(new Set());for(const st of fitted.values())st.remove();send('pet',null);send('overlay',false);return}
+      if(!layer.isConnected){clearInterval(check);stopAppearance();resize.disconnect();observe.disconnect();overlays.disconnect();petWatch.disconnect();coverWorkTitle(new Set());for(const st of fitted.values())st.remove();send('pet',null);send('overlay',false);return}
       if(!slot?.isConnected||!newChat?.isConnected||!sidebar?.isConnected||mode==='gemini'||active==='gemini'||lastBlocked)schedule();
     },1200);
   }

@@ -25,7 +25,7 @@ function rect(win,hub,r){
   if(width<5||height<5)return;
   return {x,y,width,height};
 }
-exports.connect=function connect({win,hub,alive,remote,syncView,isGemini,canShowPet}){
+exports.connect=function connect({win,hub,alive,remote,syncView,tint,watchTheme,isGemini,canShowPet}){
   const root=win.contentView;
   let usage=null,detail=null,attached=false,live=false,waiting=false,deadline=0,release=0;
   let fetched=0,lastTry=0,account='',snapshot=null,blocked=false,seen=false;
@@ -85,7 +85,7 @@ exports.connect=function connect({win,hub,alive,remote,syncView,isGemini,canShow
       partition:'persist:ag-gemini-switch',sandbox:true,contextIsolation:true,nodeIntegration:false,webSecurity:true,
       devTools:false,webviewTag:false,focusOnNavigation:false,backgroundThrottling:false,preload:path.join(__dirname,'usage.js')
     }});
-    v.setVisible(false);v.setBounds({x:0,y:0,width:1120,height:760});v.setBackgroundColor('#111114');v.setBorderRadius?.(13);
+    v.setVisible(false);v.setBounds({x:0,y:0,width:1120,height:760});watchTheme(v);v.setBorderRadius?.(13);
     const wc=v.webContents;
     wc.setWindowOpenHandler(()=>({action:'deny'}));
     const limit=(event,value)=>{
@@ -249,6 +249,6 @@ exports.connect=function connect({win,hub,alive,remote,syncView,isGemini,canShow
     if(petShown)send('pet-on',true);
   }
   function reset(){blocked=false;seen=false;detail=null;usage?.setVisible(false);model=null;paintPet();syncView()}
-  return {command,ready,reset,signChanged,destroy,occluded:()=>blocked||!!detail,
+  return {command,ready,reset,signChanged,destroy,repaint:()=>tint(usage),occluded:()=>blocked||!!detail,
     position(){positionUsage();paintPet()},paintPet};
 };

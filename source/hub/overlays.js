@@ -40,17 +40,6 @@
       }
       return null;
     }
-    function readSurface(node){
-      for(let el=node;el;el=el.parentElement){
-        const color=getComputedStyle(el).backgroundColor;
-        const parts=color.match(/[\d.]+/g)?.map(Number);
-        if(parts?.length>=3&&(parts.length===3||parts[3]>.97)){
-          layer.style.setProperty('--bg',color);
-          layer.toggleAttribute('data-light',parts[0]*.25+parts[1]*.65+parts[2]*.1>150);
-          return;
-        }
-      }
-    }
     function revealNative(){
       if(listPanel){
         listPanel.removeAttribute('data-ag-rail-conceal');

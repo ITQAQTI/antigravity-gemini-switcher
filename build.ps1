@@ -35,7 +35,7 @@ try {
     $preload = Join-Path $dist 'hub.js'
     [IO.File]::WriteAllText($preload, ($parts -join [char]10), [Text.UTF8Encoding]::new($false))
     $flags += '/resource:..\dist\hub.js,hub.js'
-    foreach ($resource in 'hook.txt','inline.js','gemini.js','pet.js','usage.js','surfaces.js','restart.js','update-hook.txt') {
+    foreach ($resource in 'hook.txt','inline.js','gemini.js','palette.js','pet.js','usage.js','surfaces.js','restart.js','update-hook.txt') {
         $flags += "/resource:$resource,$resource"
     }
     & $compiler @flags 'Archive.cs' 'Manager.cs' 'Recovery.cs' 'Addons.cs' 'Target.cs' 'Discovery.cs' 'Agent.cs' 'Pending.cs'
